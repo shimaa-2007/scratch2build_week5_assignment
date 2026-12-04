@@ -19,6 +19,7 @@
  */
 
 const STORAGE_KEY = "s2b_w5_activity_records";
+const ALLOWED_STATUSES = ["open", "in_progress", "completed"];
 
 /**
  * 1. Read and parse all records from localStorage safely.
@@ -50,8 +51,7 @@ function createItem({ title, category, status = "open" } = {}) {
     throw new Error("Category must be a non-empty string.");
   }
 
-  const allowedStatuses = ["open", "in_progress", "completed"];
-  const validStatus = allowedStatuses.includes(status) ? status : "open";
+  const validStatus = ALLOWED_STATUSES.includes(status) ? status : "open";
 
   const newItem = {
     id: `rec_${Date.now()}`,
@@ -96,7 +96,11 @@ function updateItem(id, updates = {}) {
     updatedItem.category = updates.category.trim();
   }
   if (typeof updates.status === "string" && updates.status.trim() !== "") {
-    updatedItem.status = updates.status.trim();
+    const status = updates.status.trim();
+    if (!ALLOWED_STATUSES.includes(status)) {
+      throw new Error("Status must be open, in_progress, or completed.");
+    }
+    updatedItem.status = status;
   }
 
   items[index] = updatedItem;
@@ -144,8 +148,8 @@ function importJSON(rawJsonString) {
     throw new Error("Invalid JSON format.");
   }
 
-  if (!Array.isArray(parsed)) {
-    throw new Error("Imported JSON must be an array.");
+  if (!Array.isArray(parsed) || parsed.length === 0) {
+    throw new Error("Imported JSON must be a non-empty array.");
   }
 
   const isValid = parsed.every(
